@@ -1,0 +1,45 @@
+name: TestPilot CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install -r requirements.txt
+
+      - name: Run API tests and generate reports
+        run: |
+          mkdir -p reports
+          python -m pytest -v \
+            --html=reports/test-report.html \
+            --self-contained-html \
+            --cov=main \
+            --cov-report=term-missing \
+            --cov-report=html:reports/coverage
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: testpilot-reports
+          path: reports/
